@@ -52,16 +52,17 @@ func NewMySQLStore(host, port, user, pass, dbName, dataDir, legacyImgBase string
 	// Koneksi langsung ke database yang sudah ada dengan timeout agar
 	// fungsi serverless tidak menggantung saat MySQL tidak dapat dijangkau.
 	cfg := mysql.Config{
-		User:         user,
-		Passwd:       pass,
-		Net:          "tcp",
-		Addr:         net.JoinHostPort(host, port),
-		DBName:       dbName,
-		ParseTime:    true,
-		Loc:          time.Local,
-		Timeout:      5 * time.Second,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		AllowNativePasswords: true,
+		User:                 user,
+		Passwd:               pass,
+		Net:                  "tcp",
+		Addr:                 net.JoinHostPort(host, port),
+		DBName:               dbName,
+		ParseTime:            true,
+		Loc:                  time.Local,
+		Timeout:              5 * time.Second,
+		ReadTimeout:          10 * time.Second,
+		WriteTimeout:         10 * time.Second,
 		Params: map[string]string{
 			"charset": "utf8mb4",
 		},
