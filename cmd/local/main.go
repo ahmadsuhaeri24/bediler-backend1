@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	backend "marketplace-backend/api"
+	backend "marketplace-backend/internal/backend"
 )
 
 func main() {
@@ -13,5 +13,5 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	log.Fatal(http.ListenAndServe(":"+port, http.HandlerFunc(backend.Handler)))
+	log.Fatal(http.ListenAndServe(":"+port, http.HandlerFunc(backend.Serve)))
 }
