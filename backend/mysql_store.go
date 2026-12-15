@@ -1,11 +1,13 @@
 package backend
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html"
 	"log"
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/go-sql-driver/mysql"
+	mysql "github.com/go-sql-driver/mysql"
 )
 
 type MySQLStore struct {
@@ -47,16 +49,36 @@ func NewMySQLStore(host, port, user, pass, dbName, dataDir, legacyImgBase string
 		dataDir = filepath.Join(os.TempDir(), "bediler")
 	}
 
-	// Koneksi langsung ke database yang sudah ada.
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=true&loc=Local", user, pass, host, port, dbName)
-	db, err := sql.Open("mysql", dsn)
+	// Koneksi langsung ke database yang sudah ada dengan timeout agar
+	// fungsi serverless tidak menggantung saat MySQL tidak dapat dijangkau.
+	cfg := mysql.Config{
+		User:         user,
+		Passwd:       pass,
+		Net:          "tcp",
+		Addr:         net.JoinHostPort(host, port),
+		DBName:       dbName,
+		ParseTime:    true,
+		Loc:          time.Local,
+		Timeout:      5 * time.Second,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		Params: map[string]string{
+			"charset": "utf8mb4",
+		},
+	}
+
+	db, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
 		return nil, fmt.Errorf("gagal membuka database %s: %w", dbName, err)
 	}
 	db.SetMaxOpenConns(5)
 	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(3 * time.Minute)
-	if err := db.Ping(); err != nil {
+
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+
+	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("gagal ping database MySQL %s: %w", dbName, err)
 	}
