@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"marketplace-backend/backend"
+	backend "marketplace-backend/backend"
 )
 
 func main() {
