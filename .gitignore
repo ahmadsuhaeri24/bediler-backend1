@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+data/marketplace.json
+# Never commit production database dumps or user records
+database/*.sql
+!database/schema_mysql.sql
+!database/schema_postgres.sql
