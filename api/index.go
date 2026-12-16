@@ -13,6 +13,8 @@ func corsMiddleware(next http.Handler) http.Handler {
 
 		allowedOrigins := map[string]bool{
 			"https://new-kappa-six-20.vercel.app": true,
+			"https://www.bedilerindonesia.com": true,
+            "https://bedilerindonesia.com":     true,
 		}
 
 		if allowedOrigins[origin] {
