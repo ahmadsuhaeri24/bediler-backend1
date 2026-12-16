@@ -399,21 +399,8 @@ func (srv *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	avatarDir := filepath.Join(srv.store.DataDir(), "uploads", "avatars")
-	if err := os.MkdirAll(avatarDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan foto")
-		return
-	}
-
-	filename := fmt.Sprintf("%s-%d%s", slugify(u.ID), time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(avatarDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file foto")
-		return
-	}
-
-	oldAvatar := u.Avatar
-	publicPath := "/uploads/avatars/" + filename
+	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/avatars", fmt.Sprintf("%s-%d", slugify(u.ID), time.Now().UnixMilli()))
+	if err != nil { writeError(w, 502, "Gagal mengunggah foto ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
 	updated, err := srv.store.UpdateUser(u.ID, func(user *User) error {
 		user.Avatar = publicPath
 		return nil
@@ -1343,22 +1330,8 @@ func (srv *Server) handleAdminUploadLogo(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	brandDir := filepath.Join(srv.store.DataDir(), "uploads", "brand")
-	if err := os.MkdirAll(brandDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan logo")
-		return
-	}
-
-	filename := fmt.Sprintf("logo-%d%s", time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(brandDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file logo")
-		return
-	}
-
-	st := srv.store.GetSettings()
-	oldLogo := st.StoreLogo
-	publicPath := "/uploads/brand/" + filename
+	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/brand", fmt.Sprintf("logo-%d", time.Now().UnixMilli()))
+	if err != nil { writeError(w, 502, "Gagal mengunggah logo ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
 	st.StoreLogo = publicPath
 	if st.LogoHeight < 24 || st.LogoHeight > 56 {
 		st.LogoHeight = 36
@@ -1423,21 +1396,8 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	brandDir := filepath.Join(srv.store.DataDir(), "uploads", "brand")
-	if err := os.MkdirAll(brandDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan icon")
-		return
-	}
-	filename := fmt.Sprintf("favicon-%d%s", time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(brandDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan icon")
-		return
-	}
-
-	st := srv.store.GetSettings()
-	oldIcon := st.FaviconURL
-	publicPath := "/uploads/brand/" + filename
+	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/brand", fmt.Sprintf("favicon-%d", time.Now().UnixMilli()))
+	if err != nil { writeError(w, 502, "Gagal mengunggah favicon ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
 	st.FaviconURL = publicPath
 	if err := srv.store.UpdateSettings(st); err != nil {
 		_ = os.Remove(destPath)
@@ -1909,20 +1869,8 @@ func (srv *Server) handleAdminUploadProductImage(w http.ResponseWriter, r *http.
 		}
 	}
 
-	prodDir := filepath.Join(srv.store.DataDir(), "uploads", "products")
-	if err := os.MkdirAll(prodDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan foto produk")
-		return
-	}
-
-	filename := fmt.Sprintf("prod-%d-%d%s", time.Now().UnixMilli(), randomInt(100, 999), ext)
-	destPath := filepath.Join(prodDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file foto produk")
-		return
-	}
-
-	publicPath := "/uploads/products/" + filename
+	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/products", fmt.Sprintf("prod-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar produk ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
 	writeJSON(w, 200, map[string]any{
 		"url": publicPath,
 	})
@@ -2324,20 +2272,8 @@ func (srv *Server) handleAdminUploadSliderImage(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	sliderDir := filepath.Join(srv.store.DataDir(), "uploads", "sliders")
-	if err := os.MkdirAll(sliderDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan gambar slider")
-		return
-	}
-
-	filename := fmt.Sprintf("slider-%d-%d%s", time.Now().UnixMilli(), randomInt(100, 999), ext)
-	destPath := filepath.Join(sliderDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file gambar slider")
-		return
-	}
-
-	publicPath := "/uploads/sliders/" + filename
+	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/sliders", fmt.Sprintf("slider-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar slider ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
 	writeJSON(w, 200, map[string]any{
 		"url": publicPath,
 	})
@@ -2805,18 +2741,7 @@ func (srv *Server) handleAdminUploadCampaignImage(w http.ResponseWriter, r *http
 		}
 	}
 
-	campDir := filepath.Join(srv.store.DataDir(), "uploads", "campaigns")
-	if err := os.MkdirAll(campDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan")
-		return
-	}
-	filename := fmt.Sprintf("camp-%d-%d%s", time.Now().UnixMilli(), randomInt(100, 999), ext)
-	destPath := filepath.Join(campDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan gambar")
-		return
-	}
-	writeJSON(w, 200, map[string]any{
-		"url": "/uploads/campaigns/" + filename,
-	})
+	publicURL, err := uploadImageToCloudinary(r.Context(), data, "bediler/campaigns", fmt.Sprintf("camp-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar campaign ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	writeJSON(w, 200, map[string]any{"url": publicURL})
 }
