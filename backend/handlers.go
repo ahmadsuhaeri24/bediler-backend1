@@ -405,7 +405,6 @@ func (srv *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 502, "Gagal mengunggah foto profil ke Cloudinary: "+err.Error())
 		return
 	}
-	oldAvatar := u.Avatar
 	updated, err := srv.store.UpdateUser(u.ID, func(user *User) error {
 		user.Avatar = publicPath
 		return nil
