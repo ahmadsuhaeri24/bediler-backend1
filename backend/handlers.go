@@ -399,19 +399,18 @@ func (srv *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	oldAvatar := u.Avatar
 	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/avatars", fmt.Sprintf("%s-%d", slugify(u.ID), time.Now().UnixMilli()))
-	if err != nil { writeError(w, 502, "Gagal mengunggah foto ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah foto ke Cloudinary."); return }
 	updated, err := srv.store.UpdateUser(u.ID, func(user *User) error {
 		user.Avatar = publicPath
 		return nil
 	})
 	if err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui foto profil")
 		return
 	}
 	if oldAvatar != "" && oldAvatar != publicPath {
-		removeLocalAvatarFile(srv.store.DataDir(), oldAvatar)
 	}
 
 	writeJSON(w, 200, map[string]any{
@@ -1330,19 +1329,19 @@ func (srv *Server) handleAdminUploadLogo(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	st := srv.store.GetSettings()
+	oldLogo := st.StoreLogo
 	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/brand", fmt.Sprintf("logo-%d", time.Now().UnixMilli()))
-	if err != nil { writeError(w, 502, "Gagal mengunggah logo ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah logo ke Cloudinary."); return }
 	st.StoreLogo = publicPath
 	if st.LogoHeight < 24 || st.LogoHeight > 56 {
 		st.LogoHeight = 36
 	}
 	if err := srv.store.UpdateSettings(st); err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui pengaturan logo")
 		return
 	}
 	if oldLogo != "" && oldLogo != publicPath {
-		removeLocalBrandFile(srv.store.DataDir(), oldLogo)
 	}
 	writeJSON(w, 200, map[string]any{
 		"logo":     publicPath,
@@ -1396,16 +1395,16 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	st := srv.store.GetSettings()
+	oldIcon := st.FaviconURL
 	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/brand", fmt.Sprintf("favicon-%d", time.Now().UnixMilli()))
-	if err != nil { writeError(w, 502, "Gagal mengunggah favicon ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah favicon ke Cloudinary."); return }
 	st.FaviconURL = publicPath
 	if err := srv.store.UpdateSettings(st); err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui pengaturan icon")
 		return
 	}
 	if oldIcon != "" && oldIcon != publicPath {
-		removeLocalBrandFile(srv.store.DataDir(), oldIcon)
 	}
 	writeJSON(w, 200, map[string]any{"favicon": publicPath, "settings": st})
 }
@@ -1852,14 +1851,10 @@ func (srv *Server) handleAdminUploadProductImage(w http.ResponseWriter, r *http.
 	}
 
 	contentType := http.DetectContentType(data)
-	var ext string
 	switch contentType {
 	case "image/jpeg":
-		ext = ".jpg"
 	case "image/png":
-		ext = ".png"
 	case "image/webp":
-		ext = ".webp"
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
 			ext = ".webp"
@@ -1870,7 +1865,7 @@ func (srv *Server) handleAdminUploadProductImage(w http.ResponseWriter, r *http.
 	}
 
 	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/products", fmt.Sprintf("prod-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
-	if err != nil { writeError(w, 502, "Gagal mengunggah gambar produk ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar produk ke Cloudinary."); return }
 	writeJSON(w, 200, map[string]any{
 		"url": publicPath,
 	})
@@ -2253,14 +2248,10 @@ func (srv *Server) handleAdminUploadSliderImage(w http.ResponseWriter, r *http.R
 
 	contentType := http.DetectContentType(data)
 	origExt := strings.ToLower(filepath.Ext(header.Filename))
-	var ext string
 	switch contentType {
 	case "image/jpeg":
-		ext = ".jpg"
 	case "image/png":
-		ext = ".png"
 	case "image/webp":
-		ext = ".webp"
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
 			ext = ".webp"
@@ -2273,7 +2264,7 @@ func (srv *Server) handleAdminUploadSliderImage(w http.ResponseWriter, r *http.R
 	}
 
 	publicPath, err := uploadImageToCloudinary(r.Context(), data, "bediler/sliders", fmt.Sprintf("slider-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
-	if err != nil { writeError(w, 502, "Gagal mengunggah gambar slider ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar slider ke Cloudinary."); return }
 	writeJSON(w, 200, map[string]any{
 		"url": publicPath,
 	})
@@ -2724,14 +2715,10 @@ func (srv *Server) handleAdminUploadCampaignImage(w http.ResponseWriter, r *http
 		return
 	}
 	ct := http.DetectContentType(data)
-	var ext string
 	switch ct {
 	case "image/jpeg":
-		ext = ".jpg"
 	case "image/png":
-		ext = ".png"
 	case "image/webp":
-		ext = ".webp"
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
 			ext = ".webp"
@@ -2742,6 +2729,6 @@ func (srv *Server) handleAdminUploadCampaignImage(w http.ResponseWriter, r *http
 	}
 
 	publicURL, err := uploadImageToCloudinary(r.Context(), data, "bediler/campaigns", fmt.Sprintf("camp-%d-%d", time.Now().UnixMilli(), randomInt(100, 999)))
-	if err != nil { writeError(w, 502, "Gagal mengunggah gambar campaign ke Cloudinary. Periksa konfigurasi penyimpanan gambar."); return }
+	if err != nil { writeError(w, 502, "Gagal mengunggah gambar campaign ke Cloudinary."); return }
 	writeJSON(w, 200, map[string]any{"url": publicURL})
 }
