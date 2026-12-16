@@ -1378,7 +1378,6 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 
 	contentType := http.DetectContentType(data)
 	origExt := strings.ToLower(filepath.Ext(header.Filename))
-	ext := ""
 	switch {
 	case contentType == "image/png":
 
