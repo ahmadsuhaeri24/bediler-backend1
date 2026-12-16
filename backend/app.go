@@ -22,11 +22,6 @@ func jsonError(w http.ResponseWriter, status int, message string) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "message": message})
 }
 
-func imageStorageReady() bool {
-	// Belum ada adapter object-storage di source ini. Jangan pernah menyimpan upload ke /tmp.
-	return false
-}
-
 func requireImageStorage(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !imageStorageReady() {
