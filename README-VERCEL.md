@@ -27,3 +27,7 @@ Vercel Hobby tidak memberi outbound IP statis. Jika cPanel hanya mengizinkan rem
 
 ## Gambar
 File gambar lama yang ada dalam source tetap dilayani dari `/uploads/...`. Upload baru dinonaktifkan sementara sampai Cloudinary atau object storage lain dikonfigurasi. Jangan mengaktifkan upload ke `/tmp` sebagai penyimpanan permanen.
+
+
+## Cloudinary image storage
+Set `CLOUDINARY_URL` in Vercel Environment Variables using the credential URL from Cloudinary (`cloudinary://API_KEY:API_SECRET@CLOUD_NAME`). The backend signs uploads server-side and stores product, slider, campaign, brand, and avatar images in Cloudinary. Keep this variable secret and redeploy after changing it.
