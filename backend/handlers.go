@@ -1337,7 +1337,6 @@ func (srv *Server) handleAdminUploadLogo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	st := srv.store.GetSettings()
-	oldLogo := st.StoreLogo
 	st.StoreLogo = publicPath
 	if st.LogoHeight < 24 || st.LogoHeight > 56 {
 		st.LogoHeight = 36
@@ -1405,7 +1404,6 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	st := srv.store.GetSettings()
-	oldIcon := st.FaviconURL
 	st.FaviconURL = publicPath
 	if err := srv.store.UpdateSettings(st); err != nil {
 		writeError(w, 500, "Gagal memperbarui pengaturan icon")
