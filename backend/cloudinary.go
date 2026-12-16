@@ -2,7 +2,6 @@ package backend
 
 import (
 	"bytes"
-	"crypto/hmac"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -42,9 +41,8 @@ func cloudinarySignature(params map[string]string, secret string) string {
 	for _, key := range keys {
 		parts = append(parts, key+"="+params[key])
 	}
-	mac := hmac.New(sha1.New, []byte(secret))
-	_, _ = mac.Write([]byte(strings.Join(parts, "&")))
-	return hex.EncodeToString(mac.Sum(nil))
+	sum := sha1.Sum([]byte(strings.Join(parts, "&") + secret))
+	return hex.EncodeToString(sum[:])
 }
 
 func uploadImageToCloudinary(data []byte, filename, folder string) (string, error) {
