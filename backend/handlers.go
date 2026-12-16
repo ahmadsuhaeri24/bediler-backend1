@@ -399,32 +399,20 @@ func (srv *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	avatarDir := filepath.Join(srv.store.DataDir(), "uploads", "avatars")
-	if err := os.MkdirAll(avatarDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan foto")
-		return
-	}
-
 	filename := fmt.Sprintf("%s-%d%s", slugify(u.ID), time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(avatarDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file foto")
+	publicPath, err := uploadImageToCloudinary(data, filename, "bediler/avatars")
+	if err != nil {
+		writeError(w, 502, "Gagal mengunggah foto profil ke Cloudinary: "+err.Error())
 		return
 	}
-
 	oldAvatar := u.Avatar
-	publicPath := "/uploads/avatars/" + filename
 	updated, err := srv.store.UpdateUser(u.ID, func(user *User) error {
 		user.Avatar = publicPath
 		return nil
 	})
 	if err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui foto profil")
 		return
-	}
-	if oldAvatar != "" && oldAvatar != publicPath {
-		removeLocalAvatarFile(srv.store.DataDir(), oldAvatar)
 	}
 
 	writeJSON(w, 200, map[string]any{
@@ -1343,33 +1331,21 @@ func (srv *Server) handleAdminUploadLogo(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	brandDir := filepath.Join(srv.store.DataDir(), "uploads", "brand")
-	if err := os.MkdirAll(brandDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan logo")
-		return
-	}
-
 	filename := fmt.Sprintf("logo-%d%s", time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(brandDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan file logo")
+	publicPath, err := uploadImageToCloudinary(data, filename, "bediler/brand")
+	if err != nil {
+		writeError(w, 502, "Gagal mengunggah logo ke Cloudinary: "+err.Error())
 		return
 	}
-
 	st := srv.store.GetSettings()
 	oldLogo := st.StoreLogo
-	publicPath := "/uploads/brand/" + filename
 	st.StoreLogo = publicPath
 	if st.LogoHeight < 24 || st.LogoHeight > 56 {
 		st.LogoHeight = 36
 	}
 	if err := srv.store.UpdateSettings(st); err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui pengaturan logo")
 		return
-	}
-	if oldLogo != "" && oldLogo != publicPath {
-		removeLocalBrandFile(srv.store.DataDir(), oldLogo)
 	}
 	writeJSON(w, 200, map[string]any{
 		"logo":     publicPath,
@@ -1423,29 +1399,18 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	brandDir := filepath.Join(srv.store.DataDir(), "uploads", "brand")
-	if err := os.MkdirAll(brandDir, 0755); err != nil {
-		writeError(w, 500, "Gagal menyiapkan folder penyimpanan icon")
-		return
-	}
 	filename := fmt.Sprintf("favicon-%d%s", time.Now().UnixMilli(), ext)
-	destPath := filepath.Join(brandDir, filename)
-	if err := os.WriteFile(destPath, data, 0644); err != nil {
-		writeError(w, 500, "Gagal menyimpan icon")
+	publicPath, err := uploadImageToCloudinary(data, filename, "bediler/brand")
+	if err != nil {
+		writeError(w, 502, "Gagal mengunggah favicon ke Cloudinary: "+err.Error())
 		return
 	}
-
 	st := srv.store.GetSettings()
 	oldIcon := st.FaviconURL
-	publicPath := "/uploads/brand/" + filename
 	st.FaviconURL = publicPath
 	if err := srv.store.UpdateSettings(st); err != nil {
-		_ = os.Remove(destPath)
 		writeError(w, 500, "Gagal memperbarui pengaturan icon")
 		return
-	}
-	if oldIcon != "" && oldIcon != publicPath {
-		removeLocalBrandFile(srv.store.DataDir(), oldIcon)
 	}
 	writeJSON(w, 200, map[string]any{"favicon": publicPath, "settings": st})
 }
