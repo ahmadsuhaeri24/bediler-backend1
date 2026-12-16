@@ -388,12 +388,12 @@ func (srv *Server) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	contentType := http.DetectContentType(data)
-	var ext string
+
 	switch contentType {
 	case "image/jpeg":
-		ext = ".jpg"
+
 	case "image/png":
-		ext = ".png"
+
 	default:
 		writeError(w, 400, "Format foto harus JPG atau PNG")
 		return
@@ -1310,19 +1310,19 @@ func (srv *Server) handleAdminUploadLogo(w http.ResponseWriter, r *http.Request)
 
 	contentType := http.DetectContentType(data)
 	origExt := strings.ToLower(filepath.Ext(header.Filename))
-	var ext string
+
 	switch contentType {
 	case "image/png":
-		ext = ".png"
+
 	case "image/jpeg":
-		ext = ".jpg"
+
 	case "image/webp":
-		ext = ".webp"
+
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
-			ext = ".webp"
+
 		} else if origExt == ".svg" || strings.Contains(strings.ToLower(string(data[:minInt(len(data), 512)])), "<svg") {
-			ext = ".svg"
+
 		} else {
 			writeError(w, 400, "Format logo harus PNG, JPG, WebP, atau SVG")
 			return
@@ -1381,15 +1381,15 @@ func (srv *Server) handleAdminUploadFavicon(w http.ResponseWriter, r *http.Reque
 	ext := ""
 	switch {
 	case contentType == "image/png":
-		ext = ".png"
+
 	case contentType == "image/jpeg":
-		ext = ".jpg"
+
 	case contentType == "image/webp" || (len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP"):
-		ext = ".webp"
+
 	case origExt == ".svg" || strings.Contains(strings.ToLower(string(data[:minInt(len(data), 512)])), "<svg"):
-		ext = ".svg"
+
 	case origExt == ".ico" || (len(data) >= 4 && data[0] == 0 && data[1] == 0 && data[2] == 1 && data[3] == 0):
-		ext = ".ico"
+
 	default:
 		writeError(w, 400, "Format icon harus PNG, JPG, WebP, SVG, atau ICO")
 		return
@@ -1857,7 +1857,7 @@ func (srv *Server) handleAdminUploadProductImage(w http.ResponseWriter, r *http.
 	case "image/webp":
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
-			ext = ".webp"
+
 		} else {
 			writeError(w, 400, "Format foto produk harus JPG, PNG, atau WebP")
 			return
@@ -2254,9 +2254,9 @@ func (srv *Server) handleAdminUploadSliderImage(w http.ResponseWriter, r *http.R
 	case "image/webp":
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
-			ext = ".webp"
+
 		} else if origExt == ".svg" || strings.Contains(strings.ToLower(string(data[:minInt(len(data), 512)])), "<svg") {
-			ext = ".svg"
+
 		} else {
 			writeError(w, 400, "Format gambar slider harus JPG, PNG, WebP, atau SVG")
 			return
@@ -2721,7 +2721,7 @@ func (srv *Server) handleAdminUploadCampaignImage(w http.ResponseWriter, r *http
 	case "image/webp":
 	default:
 		if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
-			ext = ".webp"
+
 		} else {
 			writeError(w, 400, "Format gambar campaign harus JPG, PNG, atau WebP")
 			return
