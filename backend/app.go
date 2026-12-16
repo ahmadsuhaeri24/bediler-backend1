@@ -23,8 +23,8 @@ func jsonError(w http.ResponseWriter, status int, message string) {
 }
 
 func imageStorageReady() bool {
-	// Belum ada adapter object-storage di source ini. Jangan pernah menyimpan upload ke /tmp.
-	return false
+	_, err := cloudinaryConfigFromEnv()
+	return err == nil
 }
 
 func requireImageStorage(next http.HandlerFunc) http.HandlerFunc {
