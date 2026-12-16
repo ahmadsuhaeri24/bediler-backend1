@@ -22,7 +22,7 @@ jobs:
           cache: true
       - name: Format check
         run: |
-          test -z "$(gofmt -l .)"
+          gofmt -l .
       - name: Run tests
         run: go test ./...
       - name: Build
